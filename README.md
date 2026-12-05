@@ -1,0 +1,42 @@
+# contesto-progetto
+
+Plugin per Claude Code. Ogni sessione parte allineata allo stato condiviso del suo progetto e lo aggiorna a fine lavoro.
+
+## Cosa fa
+
+- **All'avvio** (e dopo resume, `/clear` e compattazione) un hook riconosce il progetto dalla cartella di lavoro o dal remote git e aggiunge al contesto:
+  - il file di stato del progetto (`<id>.md`), scritto dalle sessioni;
+  - le regole per aggiornarlo;
+  - i dati letti dal vivo: PR aperte, ultime CI sul ramo principale, ultima release (con `gh`), branch e file non committati delle cartelle principali (con `git`).
+- **Skill `contesto-progetto`**: come aggiornare lo stato, aggiungere un progetto o una cartella, leggere un altro progetto.
+- **Comando `/contesto-progetto:aggiorna`**: aggiorna subito il file di stato con il lavoro della sessione.
+
+Le cartelle che non appartengono a nessun progetto non ricevono niente. L'hook non blocca mai l'avvio.
+
+## Dati
+
+Cartella `CONTESTO_PROGETTO_DIR`, altrimenti `~/.claude/contesti/`:
+
+- `progetti.json`: indice progetto → cartelle, repo, repo da leggere dal vivo, cartelle locali (formato nella skill);
+- `<id>.md`: stato di ciascun progetto.
+
+I dati stanno fuori dal plugin: aggiornare o reinstallare il plugin non li tocca.
+
+## Requisiti
+
+`node` e `git` nel PATH; `gh` autenticato per PR, CI e release (senza, quelle righe dicono «non lette»).
+
+## Installazione (marketplace locale)
+
+```
+/plugin marketplace add C:\work\claude-contesto-progetto
+/plugin install contesto-progetto@contesto-progetto
+```
+
+Dopo una modifica al plugin: alzare `version` in `plugin.json` e `marketplace.json`, poi `/plugin marketplace update contesto-progetto` e `/plugin update contesto-progetto@contesto-progetto` (la copia installata sta nella cache dei plugin, non si aggiorna da sola).
+
+## Test
+
+```
+node --test test/
+```

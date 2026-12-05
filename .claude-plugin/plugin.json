@@ -1,0 +1,8 @@
+{
+  "name": "contesto-progetto",
+  "version": "1.0.0",
+  "description": "Ogni sessione parte allineata allo stato condiviso del suo progetto (file di stato + PR, CI, release e git letti dal vivo) e lo aggiorna a fine lavoro.",
+  "author": { "name": "Francesco" },
+  "keywords": ["contesto", "progetto", "sessioni", "stato", "SessionStart"],
+  "network": { "hosts": ["api.github.com"] }
+}

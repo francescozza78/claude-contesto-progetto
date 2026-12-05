@@ -1,0 +1,17 @@
+{
+  "description": "Carica all'avvio di ogni sessione lo stato condiviso del progetto della cartella di lavoro, con i dati vivi da git e GitHub.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/contesto-progetto.js\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
