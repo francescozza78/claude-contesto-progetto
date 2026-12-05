@@ -1,0 +1,60 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { scegliProgetto, repoFromUrl, componi, MAX } = require('../hooks/contesto-progetto.js');
+
+const progetti = [
+  { id: 'ws', nome: 'WS', file: 'ws.md', cartelle: ['C:\\work\\ws'], repo: ['acme/app'] },
+  { id: 'sotto', nome: 'Sotto', file: 'sotto.md', cartelle: ['C:\\work\\ws\\giochi'], repo: [] },
+  { id: 'altro', nome: 'Altro', file: 'altro.md', cartelle: ['C:\\work\\altro'], repo: ['acme/altro'] },
+];
+
+test('riconosce il repo dai vari formati di remote', () => {
+  assert.strictEqual(repoFromUrl('https://github.com/Acme/App.git'), 'acme/app');
+  assert.strictEqual(repoFromUrl('git@github.com:acme/app.git'), 'acme/app');
+  assert.strictEqual(repoFromUrl('https://github.com/acme/app'), 'acme/app');
+  assert.strictEqual(repoFromUrl('https://gitlab.com/acme/app.git'), null);
+  assert.strictEqual(repoFromUrl(null), null);
+});
+
+test('il prefisso più lungo vince', () => {
+  if (process.platform !== 'win32') return; // percorsi Windows
+  assert.strictEqual(scegliProgetto(progetti, 'C:\\work\\ws\\giochi\\x', null).id, 'sotto');
+  assert.strictEqual(scegliProgetto(progetti, 'c:/work/ws/wt-1', null).id, 'ws');
+  assert.strictEqual(scegliProgetto(progetti, 'C:\\work\\wsx', null), null);
+});
+
+test('il remote vince sulla cartella', () => {
+  if (process.platform !== 'win32') return;
+  assert.strictEqual(scegliProgetto(progetti, 'C:\\work\\ws\\giochi', 'acme/altro').id, 'altro');
+  assert.strictEqual(scegliProgetto(progetti, 'D:\\ovunque', 'acme/app').id, 'ws');
+  assert.strictEqual(scegliProgetto(progetti, 'D:\\ovunque', 'acme/ignoto'), null);
+});
+
+test('il testo resta sotto il limite e porta le regole', () => {
+  const t = componi({ p: progetti[0], file: 'x.md', stato: 'a'.repeat(20000), vivi: [], locali: [], altri: '', cwd: 'C:\\', adesso: 'ora' });
+  assert.ok(t.length <= MAX);
+  assert.match(t, /troncato/);
+  const corto = componi({ p: progetti[0], file: 'x.md', stato: 'stato breve', vivi: ['**R**'], locali: [], altri: 'altro (altro.md)', cwd: 'C:\\', adesso: 'ora' });
+  assert.match(corto, /Regole per questo file/);
+  assert.match(corto, /stato breve/);
+});
+
+test('hook completo: cartella collegata e non collegata', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'contesti-'));
+  const lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'lavoro-'));
+  fs.writeFileSync(path.join(dir, 'progetti.json'), JSON.stringify({ progetti: [{ id: 'p', nome: 'Prova', file: 'p.md', cartelle: [lavoro] }] }));
+  fs.writeFileSync(path.join(dir, 'p.md'), '# Prova\nstato di prova');
+  const hook = path.join(__dirname, '..', 'hooks', 'contesto-progetto.js');
+  const env = { ...process.env, CONTESTO_PROGETTO_DIR: dir };
+  const out = execFileSync(process.execPath, [hook], { input: JSON.stringify({ cwd: lavoro }), env }).toString();
+  const ctx = JSON.parse(out).hookSpecificOutput;
+  assert.strictEqual(ctx.hookEventName, 'SessionStart');
+  assert.match(ctx.additionalContext, /stato di prova/);
+  const vuoto = execFileSync(process.execPath, [hook], { input: JSON.stringify({ cwd: os.tmpdir() }), env }).toString();
+  assert.strictEqual(vuoto, '');
+});

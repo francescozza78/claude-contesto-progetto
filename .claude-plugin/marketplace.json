@@ -1,0 +1,13 @@
+{
+  "name": "contesto-progetto",
+  "owner": { "name": "Francesco" },
+  "description": "Marketplace locale del plugin contesto-progetto.",
+  "plugins": [
+    {
+      "name": "contesto-progetto",
+      "source": "./",
+      "description": "Stato condiviso del progetto caricato all'avvio di ogni sessione e aggiornato dalle sessioni.",
+      "version": "1.0.0"
+    }
+  ]
+}
