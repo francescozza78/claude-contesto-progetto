@@ -58,3 +58,43 @@ test('hook completo: cartella collegata e non collegata', () => {
   const vuoto = execFileSync(process.execPath, [hook], { input: JSON.stringify({ cwd: os.tmpdir() }), env }).toString();
   assert.strictEqual(vuoto, '');
 });
+
+test('promemoria di fine sessione: solo con commit nuovi, stato non toccato, una volta', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'contesti-'));
+  const sessioni = fs.mkdtempSync(path.join(os.tmpdir(), 'sessioni-'));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
+  const git = (...a) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a]);
+  git('init', '-q');
+  git('commit', '-q', '--allow-empty', '-m', 'primo');
+  fs.writeFileSync(path.join(dir, 'progetti.json'), JSON.stringify({ progetti: [{ id: 'p', nome: 'Prova', file: 'p.md', cartelle: [repo], locali: [repo] }] }));
+  const stato = path.join(dir, 'p.md');
+  fs.writeFileSync(stato, '# Prova');
+  const antico = new Date(Date.now() - 60000);
+  fs.utimesSync(stato, antico, antico);
+  const env = { ...process.env, CONTESTO_PROGETTO_DIR: dir, CONTESTO_PROGETTO_SESSIONI: sessioni };
+  const avvio = path.join(__dirname, '..', 'hooks', 'contesto-progetto.js');
+  const stop = path.join(__dirname, '..', 'hooks', 'promemoria.js');
+  const lancia = (h, input) => execFileSync(process.execPath, [h], { input: JSON.stringify(input), env }).toString();
+
+  // sessione A: niente commit -> silenzio; commit -> promemoria; poi più niente
+  lancia(avvio, { cwd: repo, session_id: 'A' });
+  assert.strictEqual(lancia(stop, { session_id: 'A' }), '');
+  git('commit', '-q', '--allow-empty', '-m', 'lavoro');
+  const r = JSON.parse(lancia(stop, { session_id: 'A' }));
+  assert.strictEqual(r.decision, 'block');
+  assert.match(r.reason, /p\.md/);
+  assert.strictEqual(lancia(stop, { session_id: 'A' }), '');
+  // il resume non azzera l'inizio: niente secondo promemoria
+  lancia(avvio, { cwd: repo, session_id: 'A' });
+  assert.strictEqual(lancia(stop, { session_id: 'A' }), '');
+
+  // sessione B: commit ma stato aggiornato -> silenzio
+  lancia(avvio, { cwd: repo, session_id: 'B' });
+  git('commit', '-q', '--allow-empty', '-m', 'altro lavoro');
+  fs.writeFileSync(stato, '# Prova\naggiornato');
+  assert.strictEqual(lancia(stop, { session_id: 'B' }), '');
+
+  // stop_hook_active e sessioni sconosciute -> silenzio
+  assert.strictEqual(lancia(stop, { session_id: 'C', stop_hook_active: true }), '');
+  assert.strictEqual(lancia(stop, { session_id: 'ignota' }), '');
+});

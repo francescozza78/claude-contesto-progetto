@@ -6,6 +6,8 @@
 //   - dati vivi letti ora: PR aperte, ultime CI, ultima release (gh), branch e file modificati (git)
 // <dir> = variabile CONTESTO_PROGETTO_DIR, altrimenti ~/.claude/contesti.
 // Non blocca mai l'avvio: in caso di errore non aggiunge niente.
+// Registra anche l'inizio della sessione (commit di partenza delle cartelle), che serve al
+// promemoria di fine sessione (hooks/promemoria.js).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +15,8 @@ const os = require('os');
 const { execFile } = require('child_process');
 
 const DIR = process.env.CONTESTO_PROGETTO_DIR || path.join(os.homedir(), '.claude', 'contesti');
+const SESSIONI = process.env.CONTESTO_PROGETTO_SESSIONI || path.join(os.tmpdir(), 'contesto-progetto-sessioni');
+const SETTE_GIORNI = 7 * 24 * 3600 * 1000;
 const MAX = 9500; // il contesto aggiunto da un hook viene troncato oltre ~10.000 caratteri
 
 const REGOLE = [
@@ -38,12 +42,15 @@ function readStdin() {
   return new Promise((resolve) => {
     if (process.stdin.isTTY) return resolve({});
     let d = '';
+    // Il timer serve solo se lo stdin non si chiude: va tolto, altrimenti il processo
+    // resta vivo fino alla scadenza e ogni hook costa 1,5 secondi in più.
+    const t = setTimeout(() => { resolve({}); process.stdin.destroy(); }, 1500);
     process.stdin.setEncoding('utf8');
     process.stdin.on('data', (c) => (d += c));
     process.stdin.on('end', () => {
+      clearTimeout(t);
       try { resolve(JSON.parse(d || '{}')); } catch { resolve({}); }
     });
-    setTimeout(() => resolve({}), 1500);
   });
 }
 
@@ -128,6 +135,28 @@ function componi({ p, file, stato, vivi, locali, altri, cwd, adesso }) {
   return testo;
 }
 
+const fileSessione = (id) => path.join(SESSIONI, String(id).replace(/[^\w.-]/g, '_') + '.json');
+
+// Annota a che commit erano le cartelle all'inizio della sessione. Una sessione ripresa,
+// pulita o compattata tiene la nota che ha già: conta l'inizio vero.
+async function registraSessione(id, file, cartelle) {
+  if (!id) return;
+  try {
+    fs.mkdirSync(SESSIONI, { recursive: true });
+    const f = fileSessione(id);
+    if (fs.existsSync(f)) return;
+    for (const x of fs.readdirSync(SESSIONI)) {
+      const v = path.join(SESSIONI, x);
+      try { if (Date.now() - fs.statSync(v).mtimeMs > SETTE_GIORNI) fs.unlinkSync(v); } catch {}
+    }
+    const viste = new Set();
+    const uniche = cartelle.filter((d) => d && !viste.has(norm(d)) && viste.add(norm(d)));
+    const teste = {};
+    await Promise.all(uniche.map(async (d) => { teste[d] = await run('git', ['-C', d, 'rev-parse', 'HEAD']); }));
+    fs.writeFileSync(f, JSON.stringify({ inizio: Date.now(), file, teste, avvisata: false }));
+  } catch {}
+}
+
 async function main() {
   const input = await readStdin();
   const cwd = input.cwd || process.cwd();
@@ -139,6 +168,7 @@ async function main() {
   if (!p) return; // cartella non collegata a nessun progetto
 
   const file = path.join(DIR, p.file);
+  await registraSessione(input.session_id, file, [cwd, ...(p.locali || [])]);
   let stato;
   try { stato = fs.readFileSync(file, 'utf8').trim(); } catch { stato = '(file di stato non ancora scritto: crealo con la skill contesto-progetto)'; }
 
@@ -153,4 +183,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(() => {});
-module.exports = { scegliProgetto, repoFromUrl, componi, MAX };
+module.exports = { scegliProgetto, repoFromUrl, componi, MAX, run, readStdin, fileSessione, SESSIONI };
