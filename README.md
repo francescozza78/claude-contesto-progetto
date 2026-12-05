@@ -26,12 +26,23 @@ I dati stanno fuori dal plugin: aggiornare o reinstallare il plugin non li tocca
 
 `node` e `git` nel PATH; `gh` autenticato per PR, CI e release (senza, quelle righe dicono «non lette»).
 
-## Installazione (marketplace locale)
+## Installazione
+
+Da GitHub (repo privato: serve `gh` o git autenticato sull'account che lo vede):
+
+```
+/plugin marketplace add francescozza78/claude-contesto-progetto
+/plugin install contesto-progetto@contesto-progetto
+```
+
+Dalla cartella locale (sviluppo):
 
 ```
 /plugin marketplace add C:\work\claude-contesto-progetto
 /plugin install contesto-progetto@contesto-progetto
 ```
+
+Su un computer nuovo vanno copiati anche i dati (`~/.claude/contesti/`) e le cartelle in `progetti.json` devono corrispondere a quelle di quel computer.
 
 Dopo una modifica al plugin: alzare `version` in `plugin.json` e `marketplace.json`, poi `/plugin marketplace update contesto-progetto` e `/plugin update contesto-progetto@contesto-progetto` (la copia installata sta nella cache dei plugin, non si aggiorna da sola).
 

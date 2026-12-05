@@ -7,7 +7,7 @@
       "name": "contesto-progetto",
       "source": "./",
       "description": "Stato condiviso del progetto caricato all'avvio di ogni sessione e aggiornato dalle sessioni.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }
