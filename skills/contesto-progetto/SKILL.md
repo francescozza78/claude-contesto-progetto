@@ -7,6 +7,8 @@ description: Stato condiviso dei progetti fra le sessioni. Usala quando devi agg
 
 Il plugin carica all'avvio di ogni sessione (e dopo resume, `/clear` e compattazione) lo stato del progetto della cartella di lavoro, più i dati letti dal vivo: PR aperte, ultime CI e ultima release da GitHub, branch e file modificati delle cartelle principali.
 
+A fine turno, se la sessione ha fatto commit nuovi nel progetto e il file di stato non è stato toccato, un hook lo ricorda una sola volta. Se arriva il promemoria: aggiorna come sotto se la lavorazione è finita o ti fermi a metà; se il lavoro non cambia lo stato o è ancora in corso, non toccare il file e chiudi con una riga.
+
 ## Dove stanno i dati
 
 Cartella: `CONTESTO_PROGETTO_DIR` se impostata, altrimenti `~/.claude/contesti/`.

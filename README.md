@@ -8,10 +8,11 @@ Plugin per Claude Code. Ogni sessione parte allineata allo stato condiviso del s
   - il file di stato del progetto (`<id>.md`), scritto dalle sessioni;
   - le regole per aggiornarlo;
   - i dati letti dal vivo: PR aperte, ultime CI sul ramo principale, ultima release (con `gh`), branch e file non committati delle cartelle principali (con `git`).
+- **A fine turno** un secondo hook (`Stop`) controlla se, dall'inizio della sessione, la cartella di lavoro o una cartella principale del progetto ha commit nuovi mentre il file di stato non è stato toccato. Se è così chiede a Claude, una sola volta per sessione, di aggiornarlo (o di lasciarlo com'è se il lavoro non cambia lo stato). Il commit di partenza di ogni sessione è annotato in `CONTESTO_PROGETTO_SESSIONI`, altrimenti nella cartella temporanea `contesto-progetto-sessioni`; le note più vecchie di 7 giorni si cancellano da sole.
 - **Skill `contesto-progetto`**: come aggiornare lo stato, aggiungere un progetto o una cartella, leggere un altro progetto.
 - **Comando `/contesto-progetto:aggiorna`**: aggiorna subito il file di stato con il lavoro della sessione.
 
-Le cartelle che non appartengono a nessun progetto non ricevono niente. L'hook non blocca mai l'avvio.
+Le cartelle che non appartengono a nessun progetto non ricevono niente. Gli hook non bloccano mai l'avvio e, in caso di errore, tacciono.
 
 ## Dati
 

@@ -1,5 +1,5 @@
 {
-  "description": "Carica all'avvio di ogni sessione lo stato condiviso del progetto della cartella di lavoro, con i dati vivi da git e GitHub.",
+  "description": "Carica all'avvio di ogni sessione lo stato condiviso del progetto della cartella di lavoro, con i dati vivi da git e GitHub; a fine lavorazione ricorda una volta di aggiornarlo se ci sono commit nuovi.",
   "hooks": {
     "SessionStart": [
       {
@@ -9,6 +9,17 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/contesto-progetto.js\"",
             "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/promemoria.js\"",
+            "timeout": 10
           }
         ]
       }
