@@ -2,6 +2,8 @@
 
 Plugin per Claude Code. Ogni sessione parte allineata allo stato condiviso del suo progetto e lo aggiorna a fine lavoro.
 
+> **In English.** A Claude Code plugin that keeps one short, hand-curated status file per project and loads it into every session at start (also after resume, `/clear` and compaction), together with live data: open PRs, latest CI runs and release (via `gh`), branch and uncommitted files (via `git`). A project can span several folders and repos; sessions running in parallel share the same file. A `Stop` hook reminds Claude once per session to update the file when the session made new commits but left it untouched. Prompts, skill and docs are in Italian; tested on Windows with Node 18+. MIT license.
+
 ## Cosa fa
 
 - **All'avvio** (e dopo resume, `/clear` e compattazione) un hook riconosce il progetto dalla cartella di lavoro o dal remote git e aggiunge al contesto:
@@ -29,7 +31,7 @@ I dati stanno fuori dal plugin: aggiornare o reinstallare il plugin non li tocca
 
 ## Installazione
 
-Da GitHub (repo privato: serve `gh` o git autenticato sull'account che lo vede):
+Da GitHub:
 
 ```
 /plugin marketplace add francescozza78/claude-contesto-progetto
@@ -47,8 +49,14 @@ Su un computer nuovo vanno copiati anche i dati (`~/.claude/contesti/`) e le car
 
 Dopo una modifica al plugin: alzare `version` in `plugin.json` e `marketplace.json`, poi `/plugin marketplace update contesto-progetto` e `/plugin update contesto-progetto@contesto-progetto` (la copia installata sta nella cache dei plugin, non si aggiorna da sola).
 
+Provato su Windows con Node 18+; i test sui percorsi Windows vengono saltati sugli altri sistemi.
+
 ## Test
 
 ```
 node --test test/
 ```
+
+## Licenza
+
+MIT, vedi [LICENSE](LICENSE).
