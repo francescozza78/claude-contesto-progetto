@@ -5,7 +5,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { scegliProgetto, repoFromUrl, componi, MAX } = require('../hooks/contesto-progetto.js');
+const { scegliProgetto, repoFromUrl, componi, MAX, LIMITE_STATO } = require('../hooks/contesto-progetto.js');
 
 const progetti = [
   { id: 'ws', nome: 'WS', file: 'ws.md', cartelle: ['C:\\work\\ws'], repo: ['acme/app'] },
@@ -42,6 +42,21 @@ test('il testo resta sotto il limite e porta le regole', () => {
   const corto = componi({ p: progetti[0], file: 'x.md', stato: 'stato breve', vivi: ['**R**'], locali: [], altri: 'altro (altro.md)', cwd: 'C:\\', adesso: 'ora' });
   assert.match(corto, /Regole per questo file/);
   assert.match(corto, /stato breve/);
+});
+
+test('stato troppo lungo: avviso in testa, taglio nello stato, regole e dati vivi salvi', () => {
+  const base = { p: progetti[0], file: 'x.md', vivi: ['**Repo vivo**'], locali: ['- cartella: pulito'], altri: '', cwd: 'C:\\', adesso: 'ora' };
+  const lungo = componi({ ...base, stato: 'INIZIO ' + 'a'.repeat(LIMITE_STATO) + ' CODA' });
+  assert.ok(lungo.length <= MAX);
+  assert.match(lungo, /ATTENZIONE: il file di stato è lungo \d+ caratteri/);
+  assert.ok(lungo.indexOf('ATTENZIONE') < lungo.indexOf('INIZIO'));
+  assert.doesNotMatch(lungo, /CODA/);
+  assert.match(lungo, /Regole per questo file/);
+  assert.match(lungo, /Repo vivo/);
+  assert.match(lungo, /cartella: pulito/);
+  const giusto = componi({ ...base, stato: 'b'.repeat(LIMITE_STATO) });
+  assert.doesNotMatch(giusto, /ATTENZIONE/);
+  assert.doesNotMatch(giusto, /troncato/);
 });
 
 test('hook completo: cartella collegata e non collegata', () => {

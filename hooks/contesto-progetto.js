@@ -19,6 +19,17 @@ const SESSIONI = process.env.CONTESTO_PROGETTO_SESSIONI || path.join(os.tmpdir()
 const SETTE_GIORNI = 7 * 24 * 3600 * 1000;
 const MAX = 9500; // il contesto aggiunto da un hook viene troncato oltre ~10.000 caratteri
 
+// Oltre questa lunghezza il file di stato viene tagliato qui (non in fondo al testo), così
+// regole e dati vivi restano, e la sessione riceve l'avviso di accorciarlo.
+const LIMITE_STATO = 6000;
+
+function avvisoLungo(lunghezza) {
+  return [
+    `ATTENZIONE: il file di stato è lungo ${lunghezza} caratteri (dovrebbe stare intorno a 4.000). Qui sotto ne vedi solo i primi ${LIMITE_STATO}: il resto NON è stato caricato.`,
+    'Prima di aggiungerci altro accorcialo: togli le voci chiuse e la cronaca delle versioni (sta già nelle release), sposta i fatti stabili nelle skill o nei documenti del repo. Nel file restano ultima versione, cosa è in corso, problemi aperti veri, prossimi passi.',
+  ].join('\n');
+}
+
 const REGOLE = [
   'Regole per questo file (plugin contesto-progetto):',
   '1. È il punto di partenza: allinéati a quello che dice; se è sbagliato o superato, correggilo.',
@@ -117,9 +128,15 @@ async function vivoLocale(dir) {
 }
 
 function componi({ p, file, stato, vivi, locali, altri, cwd, adesso }) {
+  let avviso = '';
+  if (stato.length > LIMITE_STATO) {
+    avviso = avvisoLungo(stato.length);
+    stato = stato.slice(0, LIMITE_STATO) + `\n…(troncato: leggi ${file} per intero)`;
+  }
   let testo = [
     `# Contesto di progetto: ${p.nome}`,
     `Caricato all'avvio per la cartella ${cwd}. File di stato condiviso da tutte le sessioni del progetto: ${file}.`,
+    ...(avviso ? ['', avviso] : []),
     '',
     stato,
     '',
@@ -183,4 +200,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(() => {});
-module.exports = { scegliProgetto, repoFromUrl, componi, MAX, run, readStdin, fileSessione, SESSIONI };
+module.exports = { scegliProgetto, repoFromUrl, componi, MAX, LIMITE_STATO, run, readStdin, fileSessione, SESSIONI };

@@ -26,7 +26,7 @@ Cartella: `CONTESTO_PROGETTO_DIR` se impostata, altrimenti `~/.claude/contesti/`
 1. Rileggi il file subito prima: un'altra sessione può averlo cambiato.
 2. Riga `Aggiornato: AAAA-MM-GG — <argomento>`.
 3. Con Edit mirati tocca solo le voci che il tuo lavoro cambia: «Stato attuale» (versione e data dell'ultimo rilascio), «In corso», «Problemi aperti», «Prossimi passi». Togli le voci chiuse invece di accumularle.
-4. Mai riscrivere il file intero, mai copiarci PR aperte, esiti CI o segreti. Circa 4.000 caratteri al massimo.
+4. Mai riscrivere il file intero, mai copiarci PR aperte, esiti CI o segreti. Circa 4.000 caratteri al massimo: oltre i 6.000 l'hook di avvio carica solo l'inizio del file e chiede di accorciarlo. La cronaca delle versioni sta nelle release, i fatti stabili nelle skill o nei documenti del repo.
 5. Fatti verificati (git, GitHub, codice), non ricordi.
 
 ## Aggiungere un progetto o una cartella
